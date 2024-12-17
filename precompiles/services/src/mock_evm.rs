@@ -14,11 +14,10 @@
 // You should have received a copy of the GNU General Public License
 // along with Tangle.  If not, see <http://www.gnu.org/licenses/>.
 #![allow(clippy::all)]
-use crate::mock::{
-	AccountId, Balances, Runtime, RuntimeCall, RuntimeEvent, RuntimeOrigin, Timestamp,
+use crate::{
+	mock::{AccountId, Balances, Runtime, RuntimeCall, RuntimeEvent, RuntimeOrigin, Timestamp},
+	ServicesPrecompile, ServicesPrecompileCall,
 };
-use crate::ServicesPrecompile;
-use crate::ServicesPrecompileCall;
 use fp_evm::FeeCalculator;
 use frame_support::{
 	parameter_types,
@@ -35,6 +34,7 @@ use sp_runtime::{
 	transaction_validity::{TransactionValidity, TransactionValidityError},
 	ConsensusEngineId,
 };
+use tangle_primitives::services::EvmRunner;
 
 pub type Precompiles<R> =
 	PrecompileSetBuilder<R, (PrecompileAt<AddressU64<1>, ServicesPrecompile<R>>,)>;
@@ -277,7 +277,7 @@ impl fp_self_contained::SelfContainedCall for RuntimeCall {
 
 pub struct MockedEvmRunner;
 
-impl pallet_services::EvmRunner<Runtime> for MockedEvmRunner {
+impl EvmRunner<Runtime> for MockedEvmRunner {
 	type Error = pallet_evm::Error<Runtime>;
 
 	fn call(
@@ -288,7 +288,7 @@ impl pallet_services::EvmRunner<Runtime> for MockedEvmRunner {
 		gas_limit: u64,
 		is_transactional: bool,
 		validate: bool,
-	) -> Result<fp_evm::CallInfo, pallet_services::traits::RunnerError<Self::Error>> {
+	) -> Result<fp_evm::CallInfo, tangle_primitives::services::RunnerError<Self::Error>> {
 		let max_fee_per_gas = FixedGasPrice::min_gas_price().0;
 		let max_priority_fee_per_gas = max_fee_per_gas.saturating_mul(U256::from(2));
 		let nonce = None;
@@ -311,7 +311,7 @@ impl pallet_services::EvmRunner<Runtime> for MockedEvmRunner {
 			proof_size_base_cost,
 			<Runtime as pallet_evm::Config>::config(),
 		)
-		.map_err(|o| pallet_services::traits::RunnerError { error: o.error, weight: o.weight })
+		.map_err(|o| tangle_primitives::services::RunnerError { error: o.error, weight: o.weight })
 	}
 }
 
